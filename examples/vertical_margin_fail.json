@@ -1,0 +1,15 @@
+{
+  "gravity_px_s2": 2400,
+  "jump_velocity_px_s": 760,
+  "run_speed_px_s": 300,
+  "player_width_px": 28,
+  "player_height_px": 44,
+  "start_platform_width_px": 200,
+  "landing_platform_width_px": 180,
+  "gap_px": 76,
+  "rise_px": 115,
+  "short_hop_ratio": 1.0,
+  "coyote_ms": 100,
+  "buffer_ms": 120,
+  "min_margin_px": 8
+}
