@@ -43,7 +43,9 @@ class CliSuccessTests(unittest.TestCase):
         proc = run_cli("--config", config_path("forgiving_gap.json"), "--json")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         payload = json.loads(proc.stdout)
-        cfg = json.loads(Path(config_path("forgiving_gap.json")).read_text(encoding="utf-8"))
+        cfg = json.loads(
+            Path(config_path("forgiving_gap.json")).read_text(encoding="utf-8")
+        )
         self.assertEqual(payload, evaluate(cfg))
         self.assertEqual(payload["tool"]["name"], "jumpfit")
         self.assertTrue(payload["verdict"]["pass"])
@@ -76,12 +78,14 @@ class CliVerdictTests(unittest.TestCase):
         self.assertEqual(payload["verdict"]["selected_mode"], "coyote")
         self.assertFalse(payload["modes"]["none"]["reachable"])
         self.assertTrue(payload["modes"]["coyote"]["safe"])
-        self.assertEqual(payload["modes"]["coyote"]["safe_input_window_ms"],
-                         [58.849737, 100.0])
+        self.assertEqual(
+            payload["modes"]["coyote"]["safe_input_window_ms"], [58.849737, 100.0]
+        )
 
     def test_explicit_modes_change_exit_code(self):
-        none = run_cli("--config", config_path("coyote_rescue.json"),
-                       "--mode", "none", "--json")
+        none = run_cli(
+            "--config", config_path("coyote_rescue.json"), "--mode", "none", "--json"
+        )
         self.assertEqual(none.returncode, 1)
         none_payload = json.loads(none.stdout)
         self.assertFalse(none_payload["verdict"]["pass"])
@@ -89,13 +93,15 @@ class CliVerdictTests(unittest.TestCase):
         self.assertEqual(none_payload["verdict"]["reason"], "insufficient_clearance")
         self.assertEqual(none_payload["verdict"]["exit_code"], 1)
 
-        buffer = run_cli("--config", config_path("coyote_rescue.json"),
-                         "--mode", "buffer", "--json")
+        buffer = run_cli(
+            "--config", config_path("coyote_rescue.json"), "--mode", "buffer", "--json"
+        )
         self.assertEqual(buffer.returncode, 1)
         self.assertFalse(json.loads(buffer.stdout)["verdict"]["pass"])
 
-        both = run_cli("--config", config_path("coyote_rescue.json"),
-                       "--mode", "both", "--json")
+        both = run_cli(
+            "--config", config_path("coyote_rescue.json"), "--mode", "both", "--json"
+        )
         self.assertEqual(both.returncode, 0, both.stderr)
         both_payload = json.loads(both.stdout)
         self.assertEqual(both_payload["verdict"]["selected_mode"], "both")
@@ -127,23 +133,37 @@ class CliVerdictTests(unittest.TestCase):
         self.assertIn("仅可达", human.stdout)
 
     def test_cli_overrides_apply_before_evaluation(self):
-        proc = run_cli("--config", config_path("forgiving_gap.json"),
-                       "--gap-px", "170", "--json")
+        proc = run_cli(
+            "--config", config_path("forgiving_gap.json"), "--gap-px", "170", "--json"
+        )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         payload = json.loads(proc.stdout)
         self.assertEqual(payload["inputs"]["gap_px"], 170.0)
         self.assertEqual(payload["verdict"]["selected_mode"], "coyote")
-        strict = run_cli("--config", config_path("forgiving_gap.json"),
-                         "--gap-px", "170", "--coyote-ms", "0",
-                         "--mode", "auto", "--json")
+        strict = run_cli(
+            "--config",
+            config_path("forgiving_gap.json"),
+            "--gap-px",
+            "170",
+            "--coyote-ms",
+            "0",
+            "--mode",
+            "auto",
+            "--json",
+        )
         self.assertEqual(strict.returncode, 1)
         self.assertFalse(json.loads(strict.stdout)["verdict"]["pass"])
 
 
 class CliSweepTests(unittest.TestCase):
     def test_sweep_json_grid_and_exit_code(self):
-        proc = run_cli("--config", config_path("forgiving_gap.json"),
-                       "--sweep-gap", "150:190:9", "--json")
+        proc = run_cli(
+            "--config",
+            config_path("forgiving_gap.json"),
+            "--sweep-gap",
+            "150:190:9",
+            "--json",
+        )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         payload = json.loads(proc.stdout)
         sweep = payload["sweep"]
@@ -157,8 +177,9 @@ class CliSweepTests(unittest.TestCase):
         self.assertFalse(payload["results"][-1]["verdict"]["pass"])
 
     def test_sweep_human_table(self):
-        proc = run_cli("--config", config_path("forgiving_gap.json"),
-                       "--sweep-gap", "150:190:9")
+        proc = run_cli(
+            "--config", config_path("forgiving_gap.json"), "--sweep-gap", "150:190:9"
+        )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("参数扫描 gap_px", proc.stdout)
         self.assertIn("通过 6/9", proc.stdout)
@@ -169,8 +190,13 @@ class CliSweepTests(unittest.TestCase):
         self.assertIn("coyote", proc.stdout)
 
     def test_sweep_all_fail_exits_one(self):
-        proc = run_cli("--config", config_path("too_high.json"),
-                       "--sweep-gap", "90:110:3", "--json")
+        proc = run_cli(
+            "--config",
+            config_path("too_high.json"),
+            "--sweep-gap",
+            "90:110:3",
+            "--json",
+        )
         self.assertEqual(proc.returncode, 1)
         payload = json.loads(proc.stdout)
         self.assertEqual(payload["sweep"]["passed"], 0)
@@ -179,8 +205,15 @@ class CliSweepTests(unittest.TestCase):
         self.assertEqual(payload["sweep"]["exit_code"], 1)
 
     def test_sweep_respects_explicit_mode(self):
-        proc = run_cli("--config", config_path("forgiving_gap.json"),
-                       "--sweep-gap", "150:190:9", "--mode", "none", "--json")
+        proc = run_cli(
+            "--config",
+            config_path("forgiving_gap.json"),
+            "--sweep-gap",
+            "150:190:9",
+            "--mode",
+            "none",
+            "--json",
+        )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         payload = json.loads(proc.stdout)
         self.assertEqual(payload["sweep"]["passed"], 1)
@@ -192,7 +225,9 @@ class CliErrorTests(unittest.TestCase):
     def test_invalid_config_exit_two_json_error(self):
         with tempfile.TemporaryDirectory() as tmp:
             bad = Path(tmp) / "bad.json"
-            cfg = json.loads(Path(config_path("forgiving_gap.json")).read_text(encoding="utf-8"))
+            cfg = json.loads(
+                Path(config_path("forgiving_gap.json")).read_text(encoding="utf-8")
+            )
             cfg["gravity_px_s2"] = 0
             bad.write_text(json.dumps(cfg), encoding="utf-8")
             proc = run_cli("--config", str(bad), "--json")
@@ -205,7 +240,9 @@ class CliErrorTests(unittest.TestCase):
     def test_invalid_config_human_error_goes_to_stderr(self):
         with tempfile.TemporaryDirectory() as tmp:
             bad = Path(tmp) / "bad.json"
-            bad.write_text('{"gravity_px_s2": 2400, "unknown_field": 1}', encoding="utf-8")
+            bad.write_text(
+                '{"gravity_px_s2": 2400, "unknown_field": 1}', encoding="utf-8"
+            )
             proc = run_cli("--config", str(bad))
         self.assertEqual(proc.returncode, 2)
         self.assertEqual(proc.stdout, "")
@@ -220,8 +257,14 @@ class CliErrorTests(unittest.TestCase):
             listed.write_text("[1, 2, 3]", encoding="utf-8")
             broken_proc = run_cli("--config", str(broken), "--json")
             list_proc = run_cli("--config", str(listed), "--json")
-            missing_proc = run_cli("--config", str(Path(tmp) / "missing.json"), "--json")
-        for proc, needle in ((broken_proc, "JSON"), (list_proc, "顶层"), (missing_proc, "无法读取")):
+            missing_proc = run_cli(
+                "--config", str(Path(tmp) / "missing.json"), "--json"
+            )
+        for proc, needle in (
+            (broken_proc, "JSON"),
+            (list_proc, "顶层"),
+            (missing_proc, "无法读取"),
+        ):
             with self.subTest(needle=needle):
                 self.assertEqual(proc.returncode, 2)
                 payload = json.loads(proc.stdout)
@@ -229,14 +272,20 @@ class CliErrorTests(unittest.TestCase):
                 self.assertIn(needle, payload["error"]["message"])
 
     def test_non_finite_override_and_invalid_sweep_exit_two(self):
-        nan_proc = run_cli("--config", config_path("forgiving_gap.json"),
-                           "--gap-px", "nan", "--json")
+        nan_proc = run_cli(
+            "--config", config_path("forgiving_gap.json"), "--gap-px", "nan", "--json"
+        )
         self.assertEqual(nan_proc.returncode, 2)
         self.assertIn("有限", json.loads(nan_proc.stdout)["error"]["message"])
         for syntax in ("1:2", "150:190", "150:190:abc", "190:150:3", "150:190:0"):
             with self.subTest(syntax=syntax):
-                proc = run_cli("--config", config_path("forgiving_gap.json"),
-                               "--sweep-gap", syntax, "--json")
+                proc = run_cli(
+                    "--config",
+                    config_path("forgiving_gap.json"),
+                    "--sweep-gap",
+                    syntax,
+                    "--json",
+                )
                 self.assertEqual(proc.returncode, 2)
                 payload = json.loads(proc.stdout)
                 self.assertEqual(payload["exit_code"], 2)
@@ -245,7 +294,9 @@ class CliErrorTests(unittest.TestCase):
     def test_unknown_flag_and_invalid_mode_are_usage_errors(self):
         unknown = run_cli("--config", config_path("forgiving_gap.json"), "--wat")
         self.assertEqual(unknown.returncode, 2)
-        bad_mode = run_cli("--config", config_path("forgiving_gap.json"), "--mode", "turbo")
+        bad_mode = run_cli(
+            "--config", config_path("forgiving_gap.json"), "--mode", "turbo"
+        )
         self.assertEqual(bad_mode.returncode, 2)
         self.assertIn("invalid choice", bad_mode.stderr)
 

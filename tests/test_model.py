@@ -58,8 +58,12 @@ class KinematicsTests(unittest.TestCase):
         self.assertAlmostEqual(kin["apex_height_px"], 760**2 / (2 * 2400), places=5)
         self.assertAlmostEqual(kin["apex_time_ms"], 760 / 2400 * 1000, places=4)
         self.assertAlmostEqual(kin["level_airtime_ms"], 2 * 760 / 2400 * 1000, places=4)
-        self.assertAlmostEqual(kin["level_max_distance_px"], 300 * 2 * 760 / 2400, places=5)
-        self.assertEqual(kin["head_apex_height_px"], round(kin["apex_height_px"] + 44, 6))
+        self.assertAlmostEqual(
+            kin["level_max_distance_px"], 300 * 2 * 760 / 2400, places=5
+        )
+        self.assertEqual(
+            kin["head_apex_height_px"], round(kin["apex_height_px"] + 44, 6)
+        )
         # Free fall from the apex covers exactly the apex height in apex_time.
         t_apex = kin["apex_time_ms"] / 1000
         self.assertAlmostEqual(0.5 * 2400 * t_apex**2, kin["apex_height_px"], places=5)
@@ -70,7 +74,9 @@ class KinematicsTests(unittest.TestCase):
         self.assertEqual(kin["effective_jump_velocity_px_s"], 380.0)
         self.assertAlmostEqual(kin["apex_height_px"], 380**2 / (2 * 2400), places=5)
         self.assertAlmostEqual(kin["level_airtime_ms"], 380 / 1200 * 1000, places=4)
-        self.assertAlmostEqual(kin["level_max_distance_px"], 300 * 2 * 380 / 2400, places=5)
+        self.assertAlmostEqual(
+            kin["level_max_distance_px"], 300 * 2 * 380 / 2400, places=5
+        )
 
     def test_exact_target_height_crossings_and_landing_time(self):
         result = evaluate(analytic_config())
@@ -96,8 +102,7 @@ class KinematicsTests(unittest.TestCase):
     def test_lower_target_increases_airtime_and_horizontal_reach(self):
         # y=-60: t=(400+sqrt(400^2+2*2000*60))/2000 = 0.516227766 s
         t_land = (400 + math.sqrt(400**2 + 2 * 2000 * 60)) / 2000
-        result = evaluate(analytic_config(rise_px=-60, gap_px=134.8,
-                                          min_margin_px=0))
+        result = evaluate(analytic_config(rise_px=-60, gap_px=134.8, min_margin_px=0))
         kin = result["kinematics"]
         self.assertAlmostEqual(kin["target_landing_time_s"], t_land, places=9)
         self.assertEqual(len(kin["target_height_crossing_times_s"]), 1)
@@ -106,8 +111,7 @@ class KinematicsTests(unittest.TestCase):
         self.assertEqual(result["verdict"]["exit_code"], 0)
         # The farthest fully supported anchor is gap + w/2 = 154.86833.
         # One tenth of a pixel beyond the analytic reach must fail.
-        too_far = evaluate(analytic_config(rise_px=-60, gap_px=134.9,
-                                           min_margin_px=0))
+        too_far = evaluate(analytic_config(rise_px=-60, gap_px=134.9, min_margin_px=0))
         self.assertFalse(too_far["modes"]["none"]["reachable"])
         self.assertEqual(too_far["verdict"]["exit_code"], 1)
 
@@ -122,7 +126,9 @@ class BoundaryAndGeometryTests(unittest.TestCase):
         self.assertTrue(nominal["landing_supported"])
         self.assertTrue(nominal["lip_clear"])
         self.assertAlmostEqual(nominal["left_margin_px"], 0.0, places=9)
-        self.assertEqual(result["modes"]["none"]["reachable_input_window_ms"], [0.0, 0.0])
+        self.assertEqual(
+            result["modes"]["none"]["reachable_input_window_ms"], [0.0, 0.0]
+        )
         self.assertTrue(result["verdict"]["pass"])
 
     def test_one_tenth_pixel_beyond_full_support_is_unreachable(self):
@@ -153,21 +159,32 @@ class BoundaryAndGeometryTests(unittest.TestCase):
     def test_flat_level_horizontal_reach_boundary(self):
         # Max anchor displacement on the level is 190 px.  A full-support
         # landing needs displacement gap + w, hence max gap = 162 px.
-        at_edge = evaluate(level_config(gap_px=162, coyote_ms=0, buffer_ms=0,
-                                        min_margin_px=0))
+        at_edge = evaluate(
+            level_config(gap_px=162, coyote_ms=0, buffer_ms=0, min_margin_px=0)
+        )
         self.assertTrue(at_edge["modes"]["none"]["safe"])
         self.assertEqual(at_edge["modes"]["none"]["safe_input_window_ms"], [0.0, 0.0])
-        beyond = evaluate(level_config(gap_px=162.1, coyote_ms=0, buffer_ms=0,
-                                       min_margin_px=0))
+        beyond = evaluate(
+            level_config(gap_px=162.1, coyote_ms=0, buffer_ms=0, min_margin_px=0)
+        )
         self.assertFalse(beyond["modes"]["none"]["reachable"])
         self.assertEqual(beyond["verdict"]["exit_code"], 1)
 
     def test_landing_width_must_hold_player_plus_two_margins(self):
         cfg = dict(
-            gravity_px_s2=2000, jump_velocity_px_s=500, run_speed_px_s=100,
-            player_width_px=20, player_height_px=30, start_platform_width_px=100,
-            landing_platform_width_px=40, gap_px=20, rise_px=0,
-            short_hop_ratio=1.0, coyote_ms=0, buffer_ms=0, min_margin_px=10,
+            gravity_px_s2=2000,
+            jump_velocity_px_s=500,
+            run_speed_px_s=100,
+            player_width_px=20,
+            player_height_px=30,
+            start_platform_width_px=100,
+            landing_platform_width_px=40,
+            gap_px=20,
+            rise_px=0,
+            short_hop_ratio=1.0,
+            coyote_ms=0,
+            buffer_ms=0,
+            min_margin_px=10,
         )
         # x_end = -10 + 100*0.5 = 40 with margins (10, 10) inside [30, 50].
         exact = evaluate(cfg)
@@ -186,7 +203,9 @@ class BoundaryAndGeometryTests(unittest.TestCase):
         self.assertEqual(result["verdict"]["exit_code"], 1)
         for name in ("none", "coyote", "buffer", "both"):
             self.assertFalse(result["modes"][name]["reachable"])
-            self.assertEqual(result["modes"][name]["reason"], "start_platform_too_narrow")
+            self.assertEqual(
+                result["modes"][name]["reason"], "start_platform_too_narrow"
+            )
 
     def test_too_narrow_landing_platform_is_unreachable_not_invalid(self):
         result = evaluate(level_config(landing_platform_width_px=20))
@@ -194,15 +213,19 @@ class BoundaryAndGeometryTests(unittest.TestCase):
         self.assertEqual(result["verdict"]["exit_code"], 1)
         for name in ("none", "coyote", "buffer", "both"):
             self.assertFalse(result["modes"][name]["reachable"])
-            self.assertEqual(result["modes"][name]["reason"], "landing_platform_too_narrow")
+            self.assertEqual(
+                result["modes"][name]["reason"], "landing_platform_too_narrow"
+            )
 
     def test_high_platform_lip_blocks_tangent_apex(self):
         # Target top equals the apex, gap=40: landing support alone would fit,
         # but the box meets the lip at t=40/300 s, below the top.  The solid
         # left face blocks it in this model.
-        result = evaluate(analytic_config(rise_px=40, gap_px=40,
-                                          landing_platform_width_px=100,
-                                          min_margin_px=0))
+        result = evaluate(
+            analytic_config(
+                rise_px=40, gap_px=40, landing_platform_width_px=100, min_margin_px=0
+            )
+        )
         nominal = result["nominal_launch"]
         self.assertTrue(nominal["landing_supported"])
         self.assertFalse(nominal["lip_clear"])
@@ -213,7 +236,9 @@ class BoundaryAndGeometryTests(unittest.TestCase):
     def test_vertical_margin_failure_keeps_reachability(self):
         result = evaluate(level_config(gap_px=76, rise_px=115, min_margin_px=8))
         nominal = result["nominal_launch"]
-        self.assertAlmostEqual(nominal["vertical_margin_px"], 120.333333 - 115, places=5)
+        self.assertAlmostEqual(
+            nominal["vertical_margin_px"], 120.333333 - 115, places=5
+        )
         self.assertLess(nominal["vertical_margin_px"], 8)
         self.assertGreater(nominal["lateral_margin_px"], 8)
         self.assertTrue(nominal["raw_reachable"])
@@ -231,7 +256,9 @@ class BoundaryAndGeometryTests(unittest.TestCase):
         self.assertAlmostEqual(none["reachable_input_window_ms"][0], -220.0, delta=0.02)
         self.assertAlmostEqual(none["safe_input_window_ms"][0], -193.333333, delta=0.02)
         self.assertEqual(none["safe_input_window_ms"][1], 0.0)
-        self.assertAlmostEqual(result["nominal_launch"]["lateral_margin_px"], 66.0, places=6)
+        self.assertAlmostEqual(
+            result["nominal_launch"]["lateral_margin_px"], 66.0, places=6
+        )
         self.assertEqual(result["verdict"]["selected_mode"], "none")
 
 
@@ -289,8 +316,9 @@ class AssistTimingTests(unittest.TestCase):
         self.assertAlmostEqual(dropped_peak, 108.333333, places=5)
         accepted = evaluate(level_config(gap_px=170, coyote_ms=100.0))
         self.assertEqual(accepted["modes"]["coyote"]["safe_input_window_ms"][1], 100.0)
-        rejected = evaluate(level_config(gap_px=170, coyote_ms=100.0,
-                                         min_margin_px=17.2))
+        rejected = evaluate(
+            level_config(gap_px=170, coyote_ms=100.0, min_margin_px=17.2)
+        )
         self.assertFalse(rejected["modes"]["coyote"]["safe"])
 
     def test_buffer_queues_early_press_and_widens_safe_window(self):
@@ -304,23 +332,37 @@ class AssistTimingTests(unittest.TestCase):
         self.assertEqual(buffered["reachable_input_window_ms"], [-120.0, 0.0])
         self.assertTrue(none["reachable"])
         self.assertTrue(buffered["safe"])
-        self.assertLess(buffered["safe_input_window_ms"][0],
-                           none["safe_input_window_ms"][0])
+        self.assertLess(
+            buffered["safe_input_window_ms"][0], none["safe_input_window_ms"][0]
+        )
 
     def test_buffer_horizon_is_clipped_to_available_stance(self):
         result = evaluate(level_config(buffer_ms=900, coyote_ms=0))
         stance_ms = (200 - 28) / 300 * 1000  # 573.333... ms
-        self.assertEqual(result["modes"]["buffer"]["safe_input_window_ms"][0],
-                         round(-stance_ms, 6))
+        self.assertEqual(
+            result["modes"]["buffer"]["safe_input_window_ms"][0], round(-stance_ms, 6)
+        )
         self.assertEqual(result["modes"]["buffer"]["safe_input_window_ms"][1], 0.0)
-        self.assertEqual(result["modes"]["both"]["safe_input_window_ms"],
-                         result["modes"]["buffer"]["safe_input_window_ms"])
+        self.assertEqual(
+            result["modes"]["both"]["safe_input_window_ms"],
+            result["modes"]["buffer"]["safe_input_window_ms"],
+        )
         # Start width equals player width -> zero fully supported stance time.
-        zero_stance = evaluate(level_config(start_platform_width_px=28,
-                                            gap_px=0, landing_platform_width_px=200,
-                                            min_margin_px=0, buffer_ms=120))
-        self.assertEqual(zero_stance["modes"]["none"]["reachable_input_window_ms"], [0.0, 0.0])
-        self.assertEqual(zero_stance["modes"]["buffer"]["reachable_input_window_ms"], [0.0, 0.0])
+        zero_stance = evaluate(
+            level_config(
+                start_platform_width_px=28,
+                gap_px=0,
+                landing_platform_width_px=200,
+                min_margin_px=0,
+                buffer_ms=120,
+            )
+        )
+        self.assertEqual(
+            zero_stance["modes"]["none"]["reachable_input_window_ms"], [0.0, 0.0]
+        )
+        self.assertEqual(
+            zero_stance["modes"]["buffer"]["reachable_input_window_ms"], [0.0, 0.0]
+        )
 
     def test_buffer_zero_is_noop_and_both_equals_coyote(self):
         result = evaluate(level_config(gap_px=170, buffer_ms=0))
@@ -341,9 +383,12 @@ class AssistTimingTests(unittest.TestCase):
         forgiving = evaluate(level_config())
         both = forgiving["modes"]["both"]
         self.assertEqual(both["safe_input_window_ms"], [-120.0, 100.0])
-        self.assertEqual(forgiving["modes"]["buffer"]["safe_input_window_ms"], [-120.0, 0.0])
-        self.assertEqual(forgiving["modes"]["coyote"]["safe_input_window_ms"],
-                         [-193.333333, 100.0])
+        self.assertEqual(
+            forgiving["modes"]["buffer"]["safe_input_window_ms"], [-120.0, 0.0]
+        )
+        self.assertEqual(
+            forgiving["modes"]["coyote"]["safe_input_window_ms"], [-193.333333, 100.0]
+        )
         # Explicit mode selection reports that mode, not the auto preference.
         explicit = evaluate(level_config(), mode="both")
         self.assertEqual(explicit["verdict"]["selected_mode"], "both")
@@ -434,14 +479,17 @@ class ValidationAndApiTests(unittest.TestCase):
     def test_sweep_gap_inclusive_grid(self):
         payload = sweep_gap(level_config(), 150, 190, 9, mode="auto")
         sweep = payload["sweep"]
-        self.assertEqual(sweep["samples_px"],
-                         [150.0, 155.0, 160.0, 165.0, 170.0, 175.0, 180.0, 185.0, 190.0])
+        self.assertEqual(
+            sweep["samples_px"],
+            [150.0, 155.0, 160.0, 165.0, 170.0, 175.0, 180.0, 185.0, 190.0],
+        )
         self.assertEqual(sweep["total"], 9)
         self.assertEqual(sweep["passed"], 6)
         self.assertTrue(sweep["any_pass"])
         self.assertEqual(sweep["exit_code"], 0)
-        self.assertEqual([row["inputs"]["gap_px"] for row in payload["results"]],
-                         sweep["samples_px"])
+        self.assertEqual(
+            [row["inputs"]["gap_px"] for row in payload["results"]], sweep["samples_px"]
+        )
         self.assertEqual(payload["results"][2]["verdict"]["selected_mode"], "coyote")
         self.assertFalse(payload["results"][-1]["verdict"]["pass"])
 
@@ -450,8 +498,14 @@ class ValidationAndApiTests(unittest.TestCase):
         self.assertEqual(payload["sweep"]["passed"], 0)
         self.assertFalse(payload["sweep"]["any_pass"])
         self.assertEqual(payload["sweep"]["exit_code"], 1)
-        for args in [(190, 180, 3), (0, 10, 0), (0, 10, 201), (0, 10, True),
-                     (-1, 10, 3), (float("nan"), 10, 3)]:
+        for args in [
+            (190, 180, 3),
+            (0, 10, 0),
+            (0, 10, 201),
+            (0, 10, True),
+            (-1, 10, 3),
+            (float("nan"), 10, 3),
+        ]:
             with self.subTest(args=args):
                 with self.assertRaises(ConfigError):
                     sweep_gap(level_config(), *args)

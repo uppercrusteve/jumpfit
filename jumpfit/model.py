@@ -5,6 +5,7 @@ gravity field, instant horizontal speed, a finite collision box for full-support
 checks, and an explicit input-timing convention for ledge buffer and coyote
 time.  It is a design-time screen, not a reproduction of any game engine.
 """
+
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -17,8 +18,8 @@ VERSION = "0.1.0"
 MODES = ("none", "coyote", "buffer", "both")
 
 # Geometry / timing tolerances used only for floating-point boundary equality.
-_GEO_EPS = 1e-9          # px
-_TIME_EPS = 1e-12        # s
+_GEO_EPS = 1e-9  # px
+_TIME_EPS = 1e-12  # s
 _MAX_LENGTH = 1_000_000.0
 _MAX_GRAVITY = 100_000_000.0
 _MAX_SPEED = 10_000_000.0
@@ -133,29 +134,45 @@ def _validate_values(values: dict[str, float]) -> None:
     g = values["gravity_px_s2"]
     launch = values["jump_velocity_px_s"]
     speed = values["run_speed_px_s"]
-    require(0.0 < g <= _MAX_GRAVITY,
-            f"gravity_px_s2 必须在 (0, {_MAX_GRAVITY:g}] 内。")
-    require(0.0 < launch <= _MAX_SPEED,
-            f"jump_velocity_px_s 必须在 (0, {_MAX_SPEED:g}] 内。")
-    require(0.0 < speed <= _MAX_SPEED,
-            f"run_speed_px_s 必须在 (0, {_MAX_SPEED:g}] 内。")
+    require(0.0 < g <= _MAX_GRAVITY, f"gravity_px_s2 必须在 (0, {_MAX_GRAVITY:g}] 内。")
+    require(
+        0.0 < launch <= _MAX_SPEED,
+        f"jump_velocity_px_s 必须在 (0, {_MAX_SPEED:g}] 内。",
+    )
+    require(
+        0.0 < speed <= _MAX_SPEED, f"run_speed_px_s 必须在 (0, {_MAX_SPEED:g}] 内。"
+    )
 
-    for name in ("player_width_px", "player_height_px",
-                 "start_platform_width_px", "landing_platform_width_px"):
-        require(0.0 < values[name] <= _MAX_LENGTH,
-                f"{name} 必须在 (0, {_MAX_LENGTH:g}] px 内。")
-    require(0.0 <= values["gap_px"] <= _MAX_LENGTH,
-            f"gap_px 必须在 [0, {_MAX_LENGTH:g}] px 内。")
-    require(abs(values["rise_px"]) <= _MAX_LENGTH,
-            f"rise_px 的绝对值不能超过 {_MAX_LENGTH:g} px。")
-    require(0.0 <= values["min_margin_px"] <= _MAX_LENGTH,
-            f"min_margin_px 必须在 [0, {_MAX_LENGTH:g}] px 内。")
+    for name in (
+        "player_width_px",
+        "player_height_px",
+        "start_platform_width_px",
+        "landing_platform_width_px",
+    ):
+        require(
+            0.0 < values[name] <= _MAX_LENGTH,
+            f"{name} 必须在 (0, {_MAX_LENGTH:g}] px 内。",
+        )
+    require(
+        0.0 <= values["gap_px"] <= _MAX_LENGTH,
+        f"gap_px 必须在 [0, {_MAX_LENGTH:g}] px 内。",
+    )
+    require(
+        abs(values["rise_px"]) <= _MAX_LENGTH,
+        f"rise_px 的绝对值不能超过 {_MAX_LENGTH:g} px。",
+    )
+    require(
+        0.0 <= values["min_margin_px"] <= _MAX_LENGTH,
+        f"min_margin_px 必须在 [0, {_MAX_LENGTH:g}] px 内。",
+    )
 
     ratio = values["short_hop_ratio"]
     require(0.0 < ratio <= 1.0, "short_hop_ratio 必须在 (0, 1] 内。")
     for name in ("coyote_ms", "buffer_ms"):
-        require(0.0 <= values[name] <= _MAX_TIME_MS,
-                f"{name} 必须在 [0, {_MAX_TIME_MS:g}] ms 内。")
+        require(
+            0.0 <= values[name] <= _MAX_TIME_MS,
+            f"{name} 必须在 [0, {_MAX_TIME_MS:g}] ms 内。",
+        )
 
 
 def _clean(value: float, digits: int = 6) -> float:
@@ -257,7 +274,9 @@ class _Solver:
         return self._wall_height(tau) - self.rise
 
     # ---- feasible input-time intervals ------------------------------------
-    def _cap_by_vertical_clearance(self, lo: float, hi: float, m: float) -> float | None:
+    def _cap_by_vertical_clearance(
+        self, lo: float, hi: float, m: float
+    ) -> float | None:
         """Return the upper trigger bound allowed by peak_y - rise >= m."""
         base_margin = self.apex - self.rise
         if base_margin + _GEO_EPS < m:
@@ -288,6 +307,7 @@ class _Solver:
         landing platform horizontally.  The apex-based safety margin is
         handled separately by the caller.
         """
+
         def ok(tau: float) -> bool:
             return self._wall_height(tau) + _GEO_EPS >= self.rise
 
@@ -329,7 +349,9 @@ class _Solver:
             return None
         return (left, right)
 
-    def immediate_window(self, lo: float, hi: float, m: float) -> tuple[float, float] | None:
+    def immediate_window(
+        self, lo: float, hi: float, m: float
+    ) -> tuple[float, float] | None:
         """Trigger-time interval on [lo, hi] meeting all constraints.
 
         ``m = 0`` yields raw reachability; ``m = min_margin_px`` yields the
@@ -458,8 +480,11 @@ class _Solver:
         tol = 1e-9 * max(1.0, self.u * self.u, abs(2.0 * self.g * self.rise))
         if disc >= -tol:
             root = sqrt(max(0.0, disc))
-            crossings = [t for t in ((self.u - root) / self.g, (self.u + root) / self.g)
-                         if t >= -_TIME_EPS]
+            crossings = [
+                t
+                for t in ((self.u - root) / self.g, (self.u + root) / self.g)
+                if t >= -_TIME_EPS
+            ]
             crossings_s = [_clean(max(0.0, t), 9) for t in crossings]
         else:
             crossings_s = []
@@ -473,7 +498,9 @@ class _Solver:
             "target_rise_px": _clean(self.rise),
             "target_height_crossing_times_s": crossings_s,
             "target_landing_time_s": _clean(t_land, 9) if t_land is not None else None,
-            "target_max_distance_px": _clean(self.v * t_land) if t_land is not None else None,
+            "target_max_distance_px": _clean(self.v * t_land)
+            if t_land is not None
+            else None,
         }
 
     def _nominal(self) -> dict[str, Any] | None:
@@ -490,8 +517,11 @@ class _Solver:
         supported = left - _GEO_EPS <= x_end <= right + _GEO_EPS
         lip_clear = lip_margin >= -_GEO_EPS
         raw = supported and lip_clear
-        margin_met = (raw and lateral_margin + _GEO_EPS >= self.margin
-                      and (self.apex - self.rise) + _GEO_EPS >= self.margin)
+        margin_met = (
+            raw
+            and lateral_margin + _GEO_EPS >= self.margin
+            and (self.apex - self.rise) + _GEO_EPS >= self.margin
+        )
         return {
             "landing_anchor_x_px": _clean(x_end),
             "landing_time_ms": _clean(self.s0 * 1000.0),
@@ -546,14 +576,17 @@ class _Solver:
                 raw["both"] = raw["coyote"]
                 safe["both"] = safe["coyote"]
 
-        modes = {
-            name: self._mode_result(raw[name], safe[name])
-            for name in MODES
-        }
+        modes = {name: self._mode_result(raw[name], safe[name]) for name in MODES}
 
         if requested_mode == "auto":
-            selected = next((name for name in ("none", "coyote", "both", "buffer")
-                             if modes[name]["safe"]), None)
+            selected = next(
+                (
+                    name
+                    for name in ("none", "coyote", "both", "buffer")
+                    if modes[name]["safe"]
+                ),
+                None,
+            )
             passed = selected is not None
         else:
             selected = requested_mode
@@ -603,7 +636,9 @@ class _Solver:
         }
 
 
-def evaluate(config: JumpConfig | Mapping[str, Any], mode: str = "auto") -> dict[str, Any]:
+def evaluate(
+    config: JumpConfig | Mapping[str, Any], mode: str = "auto"
+) -> dict[str, Any]:
     """Evaluate one gap and return a JSON-serialisable result dictionary.
 
     ``mode='auto'`` passes when at least one of ``none``, ``coyote``, ``both``

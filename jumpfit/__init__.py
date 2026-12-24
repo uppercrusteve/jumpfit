@@ -1,4 +1,5 @@
 """jumpfit: deterministic gap reachability for 2D platformers."""
+
 from .model import (
     ConfigError,
     DISCLAIMER_ZH,

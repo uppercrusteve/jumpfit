@@ -1,4 +1,5 @@
 """Command-line interface for jumpfit."""
+
 from __future__ import annotations
 
 import argparse
@@ -115,7 +116,9 @@ def _parse_sweep(text: str) -> tuple[float, float, int]:
         end = float(parts[1])
         steps = int(parts[2])
     except ValueError as exc:
-        raise ConfigError("--sweep-gap 的 START/END 必须是数值，STEPS 必须是整数。") from exc
+        raise ConfigError(
+            "--sweep-gap 的 START/END 必须是数值，STEPS 必须是整数。"
+        ) from exc
     return start, end, steps
 
 
@@ -169,7 +172,9 @@ def format_human_report(result: dict[str, Any]) -> str:
         f"目标高度最大水平位移={_fmt(kin['target_max_distance_px'])} px",
     ]
     if nominal is None:
-        lines.append("  名义边缘起跳（τ=0 ms）: 无（平台没有可站立的完全支撑位置，或目标高度不可达）")
+        lines.append(
+            "  名义边缘起跳（τ=0 ms）: 无（平台没有可站立的完全支撑位置，或目标高度不可达）"
+        )
     else:
         lines += [
             "  名义边缘起跳（τ=0 ms，脚底锚点坐标相对起跳台右沿）:",
@@ -187,7 +192,9 @@ def format_human_report(result: dict[str, Any]) -> str:
     ]
     for name in MODES:
         item = result["modes"][name]
-        state = "安全" if item["safe"] else ("仅可达" if item["reachable"] else "不可达")
+        state = (
+            "安全" if item["safe"] else ("仅可达" if item["reachable"] else "不可达")
+        )
         lines.append(
             f"  {name:<6} {state} | 原因={item['reason']} | "
             f"可达窗={_fmt_ms_window(item['reachable_input_window_ms'])} | "
@@ -278,4 +285,3 @@ def main(argv: Sequence[str] | None = None) -> int:
     except ConfigError as exc:
         _emit_error(str(exc), args.json_output)
         return 2
-
